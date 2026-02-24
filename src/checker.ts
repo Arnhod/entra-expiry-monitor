@@ -3,19 +3,35 @@ import type { Config } from './config';
 
 export type AlertLevel = 'expired' | 'critical' | 'warning';
 
+// Alert is sent once when daysRemaining crosses each of these milestones
+const ALERT_MILESTONES = [30, 14, 7, 1];
+
 export interface ExpiryAlert {
   app: AppRegistration;
   credential: AppCredential;
   daysRemaining: number;
   level: AlertLevel;
   expiryDate: Date;
+  activeThreshold: number; // -1 = expired, else the milestone (1, 7, 14, 30)
 }
 
-function getAlertLevel(daysRemaining: number, config: Config): AlertLevel | null {
-  if (daysRemaining < 0) return 'expired';
+// Returns the current active milestone, or null if no alert is needed.
+// Example: daysRemaining=25 → threshold=30 (just crossed 30-day mark)
+//          daysRemaining=6  → threshold=7  (just crossed 7-day mark)
+//          daysRemaining=0  → threshold=-1 (expired)
+export function getActiveThreshold(daysRemaining: number): number | null {
+  if (daysRemaining <= 0) return -1;
+
+  // Find the lowest milestone that daysRemaining has not yet passed
+  const crossed = ALERT_MILESTONES.filter((m) => daysRemaining <= m);
+  if (crossed.length === 0) return null;
+  return Math.min(...crossed);
+}
+
+function getAlertLevel(daysRemaining: number, config: Config): AlertLevel {
+  if (daysRemaining <= 0) return 'expired';
   if (daysRemaining <= config.alertDays.critical) return 'critical';
-  if (daysRemaining <= config.alertDays.warning) return 'warning';
-  return null;
+  return 'warning';
 }
 
 export function checkExpiryDates(
@@ -34,13 +50,19 @@ export function checkExpiryDates(
         (expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
       );
 
-      const level = getAlertLevel(daysRemaining, config);
-      if (!level) continue;
+      const activeThreshold = getActiveThreshold(daysRemaining);
+      if (activeThreshold === null) continue;
 
-      alerts.push({ app, credential, daysRemaining, level, expiryDate });
+      alerts.push({
+        app,
+        credential,
+        daysRemaining,
+        level: getAlertLevel(daysRemaining, config),
+        expiryDate,
+        activeThreshold,
+      });
     }
   }
 
-  // Sort: expired first, then fewest days remaining
   return alerts.sort((a, b) => a.daysRemaining - b.daysRemaining);
 }

@@ -6,6 +6,10 @@ on:
     - cron: '0 7 * * 1-5'
   workflow_dispatch: # Allow manual trigger from GitHub UI
 
+# Write permission needed to commit the notification state file
+permissions:
+  contents: write
+
 jobs:
   monitor:
     runs-on: ubuntu-latest
@@ -36,3 +40,11 @@ jobs:
           ALERT_DAYS_WARNING: ${{ vars.ALERT_DAYS_WARNING }}
           ALERT_DAYS_CRITICAL: ${{ vars.ALERT_DAYS_CRITICAL }}
           EXCLUDE_APP_IDS: ${{ vars.EXCLUDE_APP_IDS }}
+
+      - name: Save notification state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add notification-state.json
+          git diff --staged --quiet || git commit -m "chore: update notification state [skip ci]"
+          git push
