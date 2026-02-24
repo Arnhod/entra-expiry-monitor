@@ -1,0 +1,21 @@
+{
+  "name": "entra-expiry-monitor",
+  "version": "1.0.0",
+  "description": "Monitor Entra ID app registration secret and certificate expiry dates – sends alerts via Microsoft Teams",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts"
+  },
+  "dependencies": {
+    "@azure/identity": "^4.5.0",
+    "axios": "^1.7.9",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.0"
+  }
+}

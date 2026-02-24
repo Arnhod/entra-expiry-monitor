@@ -1,0 +1,38 @@
+name: Entra ID Expiry Monitor
+
+on:
+  schedule:
+    # Runs Monday–Friday at 07:00 UTC (09:00 Norwegian time)
+    - cron: '0 7 * * 1-5'
+  workflow_dispatch: # Allow manual trigger from GitHub UI
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build TypeScript
+        run: npm run build
+
+      - name: Run Entra ID Expiry Monitor
+        run: npm start
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          ALERT_DAYS_WARNING: ${{ vars.ALERT_DAYS_WARNING }}
+          ALERT_DAYS_CRITICAL: ${{ vars.ALERT_DAYS_CRITICAL }}
+          EXCLUDE_APP_IDS: ${{ vars.EXCLUDE_APP_IDS }}
