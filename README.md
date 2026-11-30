@@ -8,7 +8,8 @@ Automatically monitors client secret and certificate expiry dates on all App Reg
 - Sends rich **Adaptive Card** notifications to Teams
 - Configurable alert thresholds (default: warning at 30 days, critical at 7 days)
 - Shows credential owner(s) in the alert
-- Runs automatically Monday–Friday via GitHub Actions
+- Runs automatically every day via GitHub Actions
+- Alerts only once per milestone (30, 14, 7 and 1 days, and when expired) – no daily spam
 - Can also be triggered manually from GitHub
 
 ---
@@ -47,14 +48,19 @@ Automatically monitors client secret and certificate expiry dates on all App Reg
 
 > **Note:** If you don't see Workflows, use **Connectors** → **Incoming Webhook** as an alternative.
 
-### Step 3 – Fork this repository
+### Step 3 – Create your own private copy
 
-1. Click **Fork** at the top of this page
-2. Create the fork in your own GitHub account
+1. Click **Use this template** → **Create a new repository** at the top of this page
+2. Choose your own account or organization as the owner
+3. Give it a name, e.g. `entra-expiry-monitor`
+4. Select **Private** → **Create repository**
+
+> **Why not fork?** A fork of a public repository is always public and can't be made private.
+> Your copy will contain your workflow configuration and run history for your tenant, so keep it private.
 
 ### Step 4 – Add GitHub Secrets
 
-In your forked repository, go to **Settings** → **Secrets and variables** → **Actions**
+In your new repository, go to **Settings** → **Secrets and variables** → **Actions**
 
 Add these **Secrets** (sensitive values):
 
@@ -73,11 +79,10 @@ Optionally add these **Variables** (non-sensitive):
 | `ALERT_DAYS_CRITICAL` | `7` | Days before expiry to send a critical alert |
 | `EXCLUDE_APP_IDS` | _(empty)_ | Comma-separated App IDs to skip |
 
-### Step 5 – Enable GitHub Actions
+### Step 5 – Run it
 
-1. In your fork, go to the **Actions** tab
-2. Click **"I understand my workflows, go ahead and enable them"**
-3. The monitor will now run automatically Monday–Friday at 09:00 (Norwegian time)
+GitHub Actions is enabled automatically in repositories created from a template.
+The monitor runs every day at 07:00 UTC (08:00 Norwegian winter time / 09:00 summer time).
 
 To test it immediately: **Actions** → **Entra ID Expiry Monitor** → **Run workflow**
 
@@ -87,8 +92,8 @@ To test it immediately: **Actions** → **Entra ID Expiry Monitor** → **Run wo
 
 ```bash
 # Clone the repository
-git clone https://github.com/YOUR_USERNAME/entra-expiry-monitor.git
-cd entra-expiry-monitor
+git clone https://github.com/YOUR_ACCOUNT/YOUR_REPO.git
+cd YOUR_REPO
 
 # Install dependencies
 npm install
@@ -136,6 +141,7 @@ entra-expiry-monitor/
 │   ├── config.ts                  # Configuration loading
 │   ├── graph.ts                   # Microsoft Graph API client
 │   ├── checker.ts                 # Expiry date logic
+│   ├── state.ts                   # Tracks which alerts have been sent
 │   └── teams.ts                   # Teams Adaptive Card notification
 ├── .env.example                   # Configuration template
 └── README.md
@@ -149,3 +155,4 @@ entra-expiry-monitor/
 - GitHub Secrets are encrypted and never visible after saving
 - The monitor App Registration should only have `Application.Read.All` – no write permissions
 - Consider rotating the monitor's own client secret regularly
+- Notification state (which alerts have already been sent) is stored in the GitHub Actions cache, not committed to the repository. It contains only app/credential IDs and timestamps – no names or secrets. The workflow therefore only needs `contents: read`.

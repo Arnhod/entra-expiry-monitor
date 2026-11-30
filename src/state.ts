@@ -3,11 +3,11 @@ import * as path from 'path';
 
 const STATE_FILE = path.join(process.cwd(), 'notification-state.json');
 
+// Only IDs and timestamps are stored, so the state reveals nothing
+// sensitive about the tenant (e.g. app or credential names).
 export interface NotificationRecord {
   notifiedAt: string;
   threshold: number;
-  appName: string;
-  credentialName: string | null;
 }
 
 export interface NotificationState {

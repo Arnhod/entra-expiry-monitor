@@ -2,17 +2,25 @@ name: Entra ID Expiry Monitor
 
 on:
   schedule:
-    # Runs Monday–Friday at 07:00 UTC (09:00 Norwegian time)
-    - cron: '0 7 * * 1-5'
+    # Runs every day at 07:00 UTC (08:00 Norwegian winter time / 09:00 summer time).
+    # Daily runs ensure milestone alerts (e.g. the 1-day alert) are not missed on weekends.
+    - cron: '0 7 * * *'
   workflow_dispatch: # Allow manual trigger from GitHub UI
 
-# Write permission needed to commit the notification state file
+# Read-only: notification state is stored in the Actions cache, not committed to the repo
 permissions:
-  contents: write
+  contents: read
+
+# Prevent a manual run and a scheduled run from overlapping
+concurrency:
+  group: entra-expiry-monitor
+  cancel-in-progress: false
 
 jobs:
   monitor:
     runs-on: ubuntu-latest
+    env:
+      TZ: Europe/Oslo
 
     steps:
       - name: Checkout repository
@@ -21,7 +29,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
@@ -29,6 +37,15 @@ jobs:
 
       - name: Build TypeScript
         run: npm run build
+
+      # Cache entries are immutable, so each run saves under a new key (run_id)
+      # and the next run restores the most recent one via the prefix.
+      - name: Restore notification state
+        uses: actions/cache/restore@v4
+        with:
+          path: notification-state.json
+          key: notification-state-${{ github.run_id }}
+          restore-keys: notification-state-
 
       - name: Run Entra ID Expiry Monitor
         run: npm start
@@ -42,9 +59,7 @@ jobs:
           EXCLUDE_APP_IDS: ${{ vars.EXCLUDE_APP_IDS }}
 
       - name: Save notification state
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add notification-state.json
-          git diff --staged --quiet || git commit -m "chore: update notification state [skip ci]"
-          git push
+        uses: actions/cache/save@v4
+        with:
+          path: notification-state.json
+          key: notification-state-${{ github.run_id }}

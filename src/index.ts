@@ -60,8 +60,6 @@ async function main(): Promise<void> {
       state[key] = {
         notifiedAt: new Date().toISOString(),
         threshold: alert.activeThreshold,
-        appName: alert.app.displayName,
-        credentialName: alert.credential.displayName,
       };
     }
   }
